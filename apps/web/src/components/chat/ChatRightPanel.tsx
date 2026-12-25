@@ -46,17 +46,15 @@ export function ChatRightPanel(props: ChatRightPanelProps) {
       />
     );
   }
-  // The sheet stacks above Settings and Usage, so it steps aside while one covers its thread.
-  const sheetOpen = tabs.open === true && !hiddenThread;
   return (
     <RightPanelSheet
       animationDurationMs={sheetAnimationDurationMs}
-      open={sheetOpen}
+      // The sheet stacks above Settings and Usage, so it steps aside while one covers its thread.
+      open={tabs.open === true && !hiddenThread}
       onClose={onCloseSheet}
     >
       <RightPanelTabs
         {...tabs}
-        open={sheetOpen}
         mode="sheet"
         inlineSize={inlineSize}
         layoutControls={layoutControls}
