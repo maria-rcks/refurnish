@@ -1,12 +1,16 @@
 import * as Schema from "effect/Schema";
 import { getMessages, msg } from "gt-react";
+import { isElectron } from "~/env";
 import { useLocalStorage, writeLocalStorageValue } from "~/hooks/useLocalStorage";
 import { toastManager } from "../ui/toast";
 
 // System output can include private calls. Permission belongs to this device only.
 const key = "t3code.minimapSystemAudio";
+// Wayland opens its screen-share picker for every capture request, one per window focus.
+export const minimapAudioSyncSupported = isElectron && !/linux/i.test(navigator.platform);
 export function useMinimapAudioSync() {
-  return useLocalStorage(key, false, Schema.Boolean);
+  const [enabled, setEnabled] = useLocalStorage(key, false, Schema.Boolean);
+  return [minimapAudioSyncSupported && enabled, setEnabled] as const;
 }
 
 // The main window, linked threads and pop-outs share one renderer and one audio stream.
