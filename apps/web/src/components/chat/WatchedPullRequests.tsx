@@ -1,3 +1,4 @@
+import { repositoryNameAsHostSpells } from "@t3tools/client-runtime/change-request-links";
 import { pullRequestAuthorPriority } from "@t3tools/client-runtime/thread-pull-requests";
 import { useAtomValue } from "@effect/atom-react";
 import type {
@@ -65,6 +66,7 @@ function watchDetails(link: ThreadPullRequestLink, summary: PullRequestSummary |
     state: pr?.state ?? "open",
     isDraft: pr?.isDraft ?? link.snapshot?.isDraft ?? false,
     mergeability: pr?.mergeability ?? link.snapshot?.mergeability,
+    repository: repositoryNameAsHostSpells(link.repository, summary?.url ?? link.url),
     checksState,
     reviewDecision,
   };
@@ -87,7 +89,7 @@ function WatchedPullRequest({
 }) {
   const gt = useGT();
   const m = useMessages();
-  const title = pr.title ?? `${link.repository} #${link.number}`;
+  const title = pr.title ?? `${pr.repository} #${link.number}`;
   const state = resolvePullRequestState(pr, m);
   const checksState = pr.state === "open" ? pr.checksState : null;
   const review = pr.reviewDecision ? reviewDecisionPresentation(pr.reviewDecision) : null;
@@ -106,7 +108,7 @@ function WatchedPullRequest({
           <div className="grid max-w-80 gap-1 text-left text-xs wrap-anywhere whitespace-normal">
             <span className="font-medium">{title}</span>
             <span className="text-muted-foreground">
-              {link.repository} #{link.number}
+              {pr.repository} #{link.number}
               {pr.title ? ` · ${state.label}` : null}
             </span>
             {pr.baseBranch && pr.headBranch ? (
@@ -139,7 +141,7 @@ function WatchedPullRequest({
             </span>
             {showRepository && pr.title ? (
               <span className="max-w-1/3 shrink-0 truncate text-xs font-normal text-muted-foreground">
-                {link.repository}
+                {pr.repository}
               </span>
             ) : null}
           </span>

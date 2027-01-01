@@ -1,3 +1,4 @@
+import { repositoryNameAsHostSpells } from "@t3tools/client-runtime/change-request-links";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { issueEventSentence, issueWriteAccess } from "@t3tools/client-runtime/issue-presentation";
 import { createIssueCommentPager } from "@t3tools/client-runtime/state/issues";
@@ -379,8 +380,10 @@ function LinkedPullRequestRow({
           </span>
         ) : null}
         <span className="tabular-nums">
-          {link.repository.toLowerCase() === scope.toLowerCase() ? "" : link.repository}#
-          {link.number}
+          {link.repository.toLowerCase() === scope.toLowerCase()
+            ? ""
+            : repositoryNameAsHostSpells(link.repository, link.url)}
+          #{link.number}
         </span>
       </PullRequestMetaLine>
     </>
@@ -692,7 +695,7 @@ export function IssueDetailPanel({
         <div className="px-4 pb-1">
           <PullRequestDetailTitleRow className="h-7 gap-1 text-sm sm:text-xs">
             <span className="min-w-0 truncate font-medium text-muted-foreground">
-              {detail.scope}
+              {repositoryNameAsHostSpells(detail.scope, detail.url)}
             </span>
             <InlineButton
               className={cn("shrink-0 font-medium", currentState.toneClassName)}

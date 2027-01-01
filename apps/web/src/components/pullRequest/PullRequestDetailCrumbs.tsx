@@ -1,3 +1,4 @@
+import { repositoryNameAsHostSpells } from "@t3tools/client-runtime/change-request-links";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
@@ -136,6 +137,7 @@ export function PullRequestDetailCrumbs({
   const gt = useGT();
   const openLink = useOpenLink(threadRef);
   const ready = detail !== null && toneClassName !== null;
+  const repository = detail ? repositoryNameAsHostSpells(detail.repository, detail.url) : "";
   return (
     <div className="pl-4 grid h-7 min-w-0 items-center overflow-hidden">
       <div
@@ -166,19 +168,15 @@ export function PullRequestDetailCrumbs({
                     }}
                     className="min-w-0 cursor-pointer truncate text-left font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                   >
-                    {detail.repository}
+                    {repository}
                   </button>
                 ) : (
                   <span className="min-w-0 truncate font-medium text-muted-foreground">
-                    {detail.repository}
+                    {repository}
                   </span>
                 )
               }
-              label={
-                repositoryUrl
-                  ? gt`Open ${{ repository: detail.repository }} repository`
-                  : detail.repository
-              }
+              label={repositoryUrl ? gt`Open ${{ repository }} repository` : repository}
             />
             <NumberLink
               detail={detail}

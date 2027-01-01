@@ -16,6 +16,15 @@ interface ChangeRequestProject {
   readonly repositoryIdentity?: RepositoryIdentity | null | undefined;
 }
 
+/**
+ * `repository` in the casing `url` gives it, for display only. A checkout's remote can spell an
+ * owner differently from the host, whose own web URLs carry the canonical name.
+ */
+export function repositoryNameAsHostSpells(repository: string, url: string | null | undefined) {
+  const at = url?.toLowerCase().indexOf(`/${repository.toLowerCase()}/`) ?? -1;
+  return url && at >= 0 ? url.slice(at + 1, at + 1 + repository.length) : repository;
+}
+
 /** The project whose own repository holds the change request, not just one on its host. */
 export function findProjectForChangeRequest<Project extends ChangeRequestProject>(
   projects: ReadonlyArray<Project>,

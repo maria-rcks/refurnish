@@ -1,3 +1,4 @@
+import { repositoryNameAsHostSpells } from "@t3tools/client-runtime/change-request-links";
 import type { EnvironmentIssueEntry } from "@t3tools/client-runtime/issue-list";
 import { T } from "gt-react";
 import { MessageSquareIcon } from "~/classicIcons";
@@ -127,7 +128,11 @@ function IssueRowImpl({
                   <span className="sr-only">{tracker.providerName}</span>
                 </span>
               ) : null}
-              {showScope ? <span className="truncate">{entry.scope}</span> : null}
+              {showScope ? (
+                <span className="truncate">
+                  {repositoryNameAsHostSpells(entry.scope, entry.url)}
+                </span>
+              ) : null}
               {environmentLabel ? <span className="truncate">{environmentLabel}</span> : null}
               {entry.labels.length > 0 ? (
                 <span className="hidden min-w-0 items-center gap-1 @min-[42.75rem]/issue-list:flex">

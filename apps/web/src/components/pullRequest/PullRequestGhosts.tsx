@@ -1,3 +1,4 @@
+import { repositoryNameAsHostSpells } from "@t3tools/client-runtime/change-request-links";
 import type { PullRequestListEntry, PullRequestSummary, ScopedThreadRef } from "@t3tools/contracts";
 import { textDirection } from "~/textDirection";
 import {
@@ -167,7 +168,9 @@ export function PullRequestDetailGhost({
             ) : null}
             {seed ? (
               <>
-                <span className="min-w-0 truncate font-medium">{seed.repository}</span>
+                <span className="min-w-0 truncate font-medium">
+                  {repositoryNameAsHostSpells(seed.repository, seed.url)}
+                </span>
                 <InlineButton
                   onClick={(event) => void openLink(seed.url, { event }).catch(console.error)}
                   onAuxClick={(event) => {

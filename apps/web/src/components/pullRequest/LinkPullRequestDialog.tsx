@@ -1,3 +1,4 @@
+import { repositoryNameAsHostSpells } from "@t3tools/client-runtime/change-request-links";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { EnvironmentId, ProjectId, ScopedThreadRef } from "@t3tools/contracts";
 import {
@@ -113,7 +114,9 @@ function LinkPullRequestPreview({
   ).data;
   const identity = (
     <p className="flex min-w-0 items-baseline gap-1 text-muted-foreground text-xs">
-      <MiddleTruncate value={`${link.host}/${link.repository}`} />
+      <MiddleTruncate
+        value={`${link.host}/${repositoryNameAsHostSpells(link.repository, preview?.url ?? link.url)}`}
+      />
       <span className="shrink-0 tabular-nums">#{link.number}</span>
     </p>
   );
