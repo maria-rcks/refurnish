@@ -7,6 +7,7 @@ import {
   useDeferredValue,
   useLayoutEffect,
   useRef,
+  useState,
   type ComponentType,
   type KeyboardEvent,
   type ReactNode,
@@ -84,11 +85,6 @@ const T3ConnectSidebarAvatar = lazy(() =>
   })),
 );
 
-/**
- * Pages made of plain rows. A search mounts the page itself and shows only the matching rows, so
- * every result is changed with the page's own control. Other pages (providers, environments,
- * keybindings and the like) hold content that is not a row; their results open the page.
- */
 // One muted glyph per page, so the list can be scanned by shape as well as by name.
 const SETTINGS_PAGE_ICONS: Readonly<
   Record<SettingsPath, ComponentType<{ "aria-hidden"?: boolean }>>
@@ -124,6 +120,11 @@ function SettingsPageIcon({ path }: { path: SettingsPath }) {
   return <Icon aria-hidden />;
 }
 
+/**
+ * Pages made of plain rows. A search mounts the page itself and shows only the matching rows, so
+ * every result is changed with the page's own control. Other pages (providers, environments,
+ * keybindings and the like) hold content that is not a row; their results open the page.
+ */
 const ROW_PAGES: Partial<Record<SettingsPath, ComponentType>> = {
   "/settings/general": lazy(() =>
     import("./SettingsPanels").then((module) => ({ default: module.GeneralSettingsPanel })),
@@ -169,6 +170,11 @@ const ROW_PAGES: Partial<Record<SettingsPath, ComponentType>> = {
   ),
 };
 
+// Settings pages are heavy to mount, so only a narrow search shows live rows, and only for the
+// pages of its best matches. Every other result is a link to its page.
+const LIVE_ROWS_MAX_RESULTS = 30;
+const LIVE_ROWS_MAX_PAGES = 3;
+
 function useOpenSettingsPage() {
   const navigate = useNavigate();
   return ({ to, hash }: { readonly to: SettingsPath; readonly hash?: string }) => {
@@ -197,6 +203,11 @@ export function SettingsList({
   const gt = useGT();
   const resultsRef = useRef<HTMLDivElement>(null);
   const searching = query.trim().length > 0;
+  // Typing stays responsive while the results and the pages behind them mount.
+  const resultsQuery = useDeferredValue(query);
+  const showingResults = resultsQuery.trim().length > 0;
+  // The field's own text while an IME composes, so unfinished input is never searched.
+  const [draft, setDraft] = useState<string | null>(null);
 
   const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -224,12 +235,20 @@ export function SettingsList({
           <input
             ref={searchInputRef}
             type="text"
-            value={query}
-            onChange={(event) => onQueryChange(event.currentTarget.value)}
+            value={draft ?? query}
+            onChange={(event) => {
+              if (draft === null) onQueryChange(event.currentTarget.value);
+              else setDraft(event.currentTarget.value);
+            }}
+            onCompositionStart={(event) => setDraft(event.currentTarget.value)}
+            onCompositionEnd={(event) => {
+              setDraft(null);
+              onQueryChange(event.currentTarget.value);
+            }}
             onKeyDown={handleSearchKeyDown}
             placeholder={gt`Search`}
             aria-label={gt`Search settings`}
-            aria-controls={searching ? "settings-search-results" : undefined}
+            aria-controls={showingResults ? "settings-search-results" : undefined}
             autoComplete="off"
             spellCheck={false}
           />
@@ -256,8 +275,8 @@ export function SettingsList({
         data-settings-list-scroll=""
       >
         <div className="mx-auto flex w-full max-w-2xl flex-col px-4 pt-2 pb-12">
-          {searching ? (
-            <SettingsSearchResults query={query} resultsRef={resultsRef} />
+          {showingResults ? (
+            <SettingsSearchResults query={resultsQuery} resultsRef={resultsRef} />
           ) : (
             <SettingsHome currentPage={currentPage} />
           )}
@@ -428,9 +447,7 @@ function SettingsSearchResults({
 }) {
   const gt = useGT();
   const m = useMessages();
-  // Typing stays responsive while the pages behind the results mount.
-  const deferredQuery = useDeferredValue(query);
-  const results = searchSettings(deferredQuery, useAvailableSettingsSearchItems(), m);
+  const results = searchSettings(query, useAvailableSettingsSearchItems(), m);
   const openPage = useOpenSettingsPage();
   const groups: { path: SettingsPath; items: SettingsSearchItem[] }[] = [];
   for (const item of results) {
@@ -438,6 +455,14 @@ function SettingsSearchResults({
     if (group) group.items.push(item);
     else groups.push({ path: item.to, items: [item] });
   }
+  const livePaths = new Set(
+    results.length > LIVE_ROWS_MAX_RESULTS
+      ? []
+      : groups
+          .map((group) => group.path)
+          .filter((path) => ROW_PAGES[path] !== undefined)
+          .slice(0, LIVE_ROWS_MAX_PAGES),
+  );
 
   return (
     <div
@@ -475,7 +500,7 @@ function SettingsSearchResults({
                 <ChevronRightIcon aria-hidden />
               </button>
             </h2>
-            <PageRows path={path} items={items} />
+            <PageRows path={path} items={items} live={livePaths.has(path)} />
           </section>
         );
       })}
@@ -484,81 +509,70 @@ function SettingsSearchResults({
 }
 
 /**
- * The given settings of one page, each with the page's own control: the page mounts here and a
- * generated stylesheet hides everything but their rows. A setting whose row is not on the page
- * right now (another scope, a folded section, a page made of more than rows) opens its page.
+ * The given settings of one page. When live, the page mounts here and everything but their rows is
+ * hidden, so each keeps the page's own control. A setting whose row is not on the page right now
+ * (another scope, a folded section, a page made of more than rows) is a link to its page.
  */
 function PageRows({
   path,
   items,
+  live,
 }: {
   path: SettingsPath;
   items: ReadonlyArray<Pick<SettingsSearchItem, "id" | "targetId" | "title" | "to">>;
+  live: boolean;
 }) {
   const m = useMessages();
-  const Page = ROW_PAGES[path];
+  const Page = live ? ROW_PAGES[path] : undefined;
   const rootRef = useRef<HTMLDivElement>(null);
-  const styleRef = useRef<HTMLStyleElement>(null);
   const openPage = useOpenSettingsPage();
-  const hasPage = Page !== undefined;
   const itemsKey = items.map((item) => `${item.id}:${item.targetId ?? ""}`).join(",");
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- writes the row filter into a style element as the page's rows mount and unmount
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- marks the matching rows as the page's rows mount and unmount
   useLayoutEffect(() => {
     const root = rootRef.current;
-    const style = styleRef.current;
-    if (!root || !style) return;
+    if (!root) return;
+    const mount = live ? root.querySelector("[data-settings-list-page]") : null;
     const candidates = itemsKey.split(",").map((entry) => {
       const [id = "", targetId = ""] = entry.split(":");
       return { id, anchors: [id, targetId].filter(Boolean) };
     });
     const write = () => {
-      const mount = root.querySelector("[data-settings-list-page]");
       // Until the page renders, its rows are not missing, only loading.
-      const loaded = !hasPage || mount?.querySelector("[data-settings-page-scroll]") != null;
-      const shown: string[] = [];
-      const found: string[] = [];
+      const loaded = !mount || mount.querySelector("[data-settings-page-scroll]") !== null;
+      const matches = new Set<Element>();
+      const found = new Set<string>();
       for (const { id, anchors } of candidates) {
-        const anchor = anchors.find((candidate) => {
-          const element = mount?.querySelector(`#${CSS.escape(candidate)}`);
+        for (const anchor of anchors) {
+          const element = mount?.querySelector(`#${CSS.escape(anchor)}`);
           // A row in a folded section is on the page but not shown; its page opens it.
-          return element != null && element.closest(FOLDED_SELECTOR) === null;
-        });
-        if (anchor === undefined) continue;
-        found.push(id);
-        if (!shown.includes(anchor)) shown.push(anchor);
+          if (!element || element.closest(FOLDED_SELECTOR) !== null) continue;
+          matches.add(element);
+          found.add(id);
+          break;
+        }
       }
-      const scope = `[data-settings-list-rows="${path}"]`;
-      const ids = shown.map((anchor) => `#${CSS.escape(anchor)}`).join(", ");
-      const rules = ids
-        ? [
-            `${scope} [data-settings-list-page] *:not(:has(${ids}), ${ids}, :is(${ids}) *) { display: none !important; }`,
-            `${scope} [data-settings-list-page] :has(${ids}) { display: block !important; margin: 0 !important; padding: 0 !important; border-color: transparent !important; background: transparent !important; box-shadow: none !important; overflow: visible !important; mask-image: none !important; scrollbar-gutter: auto !important; max-width: none !important; height: auto !important; min-height: 0 !important; }`,
-            `${scope} [data-settings-list-page] :is(${ids}) { margin: 0 !important; }`,
-          ]
-        : [`${scope} [data-settings-list-page] { display: none !important; }`];
-      if (!loaded) rules.push(`${scope} [data-settings-list-fallback] { display: none; }`);
-      for (const id of found) {
-        rules.push(`${scope} [data-settings-list-fallback="${CSS.escape(id)}"] { display: none; }`);
+      if (mount) markShownRows(mount, matches);
+      for (const fallback of root.querySelectorAll<HTMLElement>("[data-settings-list-fallback]")) {
+        fallback.hidden = !loaded || found.has(fallback.dataset.settingsListFallback ?? "");
       }
-      const text = rules.join("\n");
-      if (style.textContent !== text) style.textContent = text;
     };
     write();
-    // Rows mount after their data loads and move when the scope changes.
+    if (!mount) return;
+    // Rows mount after their data loads and move when the scope changes. The marks `write` sets
+    // are not in the filter, so it never triggers itself.
     const observer = new MutationObserver(write);
-    observer.observe(root, {
+    observer.observe(mount, {
       childList: true,
       subtree: true,
       attributes: true,
       attributeFilter: ["id", "hidden", "data-open"],
     });
     return () => observer.disconnect();
-  }, [hasPage, itemsKey, path]);
+  }, [itemsKey, live]);
 
   return (
     <div ref={rootRef} data-settings-list-rows={path}>
-      <style ref={styleRef} />
       {Page ? (
         <div data-settings-list-page="">
           <Suspense fallback={null}>
@@ -578,4 +592,34 @@ function PageRows({
       ))}
     </div>
   );
+}
+
+/**
+ * Marks the matching rows of a mounted page and the elements around them; SettingsColumn.css hides
+ * the rest. Explicit marks keep a DOM change from restyling every element of the page.
+ */
+function markShownRows(mount: Element, matches: ReadonlySet<Element>) {
+  const around = new Set<Element>();
+  for (const match of matches) {
+    const ancestors: Element[] = [];
+    let element = match.parentElement;
+    // A match inside another match is already shown with it.
+    while (element && !matches.has(element)) {
+      ancestors.push(element);
+      if (element === mount) {
+        for (const ancestor of ancestors) around.add(ancestor);
+        break;
+      }
+      element = element.parentElement;
+    }
+  }
+  for (const [attribute, marked] of [
+    ["data-settings-list-match", matches],
+    ["data-settings-list-around", around],
+  ] as const) {
+    for (const element of [mount, ...mount.querySelectorAll(`[${attribute}]`)]) {
+      if (!marked.has(element)) element.removeAttribute(attribute);
+    }
+    for (const element of marked) element.setAttribute(attribute, "");
+  }
 }
