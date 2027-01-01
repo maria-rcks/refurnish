@@ -61,6 +61,7 @@ export interface SettingsSearchItem {
   readonly desktopOnly?: boolean;
   readonly macOnly?: boolean;
   readonly windowsOnly?: boolean;
+  readonly notOnLinux?: boolean;
   readonly releaseChannelOnly?: boolean;
   readonly secretProvidersOnly?: boolean;
   /** Shown when Tools is available on a connected environment. */
@@ -460,6 +461,7 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Sync minimap to system audio"),
     to: "/settings/appearance",
     desktopOnly: true,
+    notOnLinux: true,
   },
   {
     id: "panel-animations",
@@ -1927,7 +1929,8 @@ export function settingsForThisPlatform(
       (isElectron || item.desktopOnly !== true) &&
       (!item.releaseChannelOnly || isElectron || HOSTED_APP_CHANNEL !== null) &&
       (!item.macOnly || isMacPlatform(platform)) &&
-      (!item.windowsOnly || isWindowsPlatform(platform)),
+      (!item.windowsOnly || isWindowsPlatform(platform)) &&
+      (!item.notOnLinux || !/linux/i.test(platform)),
   );
 }
 

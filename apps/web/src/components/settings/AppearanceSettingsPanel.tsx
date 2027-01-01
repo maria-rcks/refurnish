@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react";
 import { useState } from "react";
-import { isElectron } from "~/env";
-import { useMinimapAudioSync } from "../chat/minimapAudioSync";
+import { minimapAudioSyncSupported, useMinimapAudioSync } from "../chat/minimapAudioSync";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
 import {
   DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE,
@@ -406,7 +405,7 @@ export function AppearanceSettingsPanel() {
             />
           }
         />
-        {isElectron ? (
+        {minimapAudioSyncSupported ? (
           <SettingsRow
             {...searchableSetting("minimap-system-audio")}
             description={gt`When the minimap is in view, automatically follow all audio on this device, including calls and alerts. Screen access is required to start. Video stops immediately. Audio stays on this device and is never saved.`}
