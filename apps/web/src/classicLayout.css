@@ -245,7 +245,7 @@
       justify-content: start;
     }
   }
-  [data-slot="composer-host"] + :has([data-slot="composer-context-strip"]) {
+  :is([data-slot="composer-host"] + *):has([data-slot="composer-context-strip"]) {
     position: absolute;
     inset-inline-start: 0;
     bottom: 0;
@@ -383,7 +383,7 @@
   }
   @container composer-surface (max-width:330px) {
     [data-chat-composer-controls="footer"],
-    [data-slot="composer-host"] + :has([data-slot="composer-context-strip"]) {
+    :is([data-slot="composer-host"] + *):has([data-slot="composer-context-strip"]) {
       --model-space: 162px;
     }
   }
@@ -414,7 +414,7 @@
     [data-chat-composer-controls="footer"] {
       inset-inline-end: calc(6px + var(--tray-access-width, 97px)) !important;
     }
-    [data-slot="composer-host"] + :has([data-slot="composer-context-strip"]) {
+    :is([data-slot="composer-host"] + *):has([data-slot="composer-context-strip"]) {
       width: calc(100% - var(--model-space) - var(--access-space));
     }
     [data-slot="composer-context-strip"] {
@@ -663,11 +663,13 @@
       height: 12px;
     }
   }
-  > div:has([data-composer-shortcut~="composer.workspace"]) {
+  > div:where([data-slot="composer-context-strip"] > *):has(
+      [data-composer-shortcut~="composer.workspace"]
+    ) {
     min-width: 0;
     flex-shrink: 0;
   }
-  > div:has([data-slot="combobox-trigger"]) {
+  > div:where([data-slot="composer-context-strip"] > *):has([data-slot="combobox-trigger"]) {
     flex-grow: 1 !important;
     justify-content: flex-start;
   }
@@ -903,12 +905,6 @@
   );
 }
 
-/* The thread under the settings pane is inert, but its fixed titlebar toggles stack above the
-   pane and would draw over the pane's close control. Usage does the same for its own pane. */
-:has(> [data-settings-pane]) [inert] [data-workspace-titlebar-controls] {
-  visibility: hidden;
-}
-
 /* Settings and Usage take focus as whole panes so their keys work; a ring around the entire
    main area says nothing, so the pane itself draws none. Controls inside keep theirs. */
 :is([data-settings-pane], [data-usage-pane]):is(:focus, :focus-visible) {
@@ -922,11 +918,11 @@
 [data-sidebar-thread-list] {
   transition: margin-bottom 200ms ease-out;
 }
-*:has(+ [data-slot="sidebar-footer"] > [data-sidebar-notices]:not([inert])) {
+[data-sidebar-notice-shown] {
   [data-sidebar-thread-list] {
     margin-bottom: 2.25rem;
   }
-  > [data-slot="scroll-area-viewport"] {
+  > * > [data-slot="scroll-area-viewport"] {
     scroll-padding-bottom: 2.75rem;
   }
 }

@@ -18,7 +18,7 @@
         width: max-content !important;
         max-width: min(58cqi, 100cqi - var(--tray-access-width, 97px) - clamp(60px, 23cqi, 140px));
       }
-      [data-slot="composer-host"] + :has([data-slot="composer-context-strip"]) {
+      :is([data-slot="composer-host"] + *):has([data-slot="composer-context-strip"]) {
         width: calc(
           100% - anchor-size(--composer-models inline, var(--model-space)) - 10px -
             var(--tray-access-width, 97px)
@@ -766,8 +766,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     transition: scale 60ms ease-out;
   }
 
-  /* Without an audio stream, a single striped layer follows playback state. */
-  :root:is([data-music-playing], [data-audible], :has(audio:playing:not(:muted, :buffering)))
+  /* Without an audio stream, a single striped layer follows playback state. Players report it on the
+     root: asking with :has() here restyles the whole page whenever elements come or go. */
+  :root:is([data-music-playing], [data-audible])
     [data-persistent-gutter="true"]:not(:hover, :focus-within)
     button:not([data-system-audio])
     > .minimap-wave[data-in-view] {
