@@ -235,6 +235,29 @@
 }
 
 /* A page's own rows, shown inside the list */
+
+/* Only the matching rows of a mounted page: PageRows marks them and the elements around them. */
+[data-settings-list-page]:not([data-settings-list-around]),
+[data-settings-list-around] > :not([data-settings-list-around], [data-settings-list-match]) {
+  display: none !important;
+}
+[data-settings-list-page] [data-settings-list-around] {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  mask-image: none !important;
+  scrollbar-gutter: auto !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+[data-settings-list-match] {
+  margin: 0 !important;
+}
 [data-settings-list] [data-slot="settings-row"] {
   padding: 6px 10px;
   border-radius: 8px;
