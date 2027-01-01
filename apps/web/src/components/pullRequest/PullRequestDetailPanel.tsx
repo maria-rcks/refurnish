@@ -2392,6 +2392,7 @@ export function PullRequestDetailPanel({
         provider={detail?.provider ?? referenceHost.provider}
         host={reference.host}
         repository={reference.repository}
+        url={detail?.url}
         className="border-b border-border/60"
       />
       <div

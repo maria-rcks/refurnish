@@ -1,3 +1,4 @@
+import { repositoryNameAsHostSpells } from "@t3tools/client-runtime/change-request-links";
 import { changeRequestTermKind, type ChangeRequestTermKind } from "./pullRequest/changeRequestTerm";
 import {
   scopeProjectRef,
@@ -939,7 +940,7 @@ function LinkedPullRequestMiniListItem({
     <ThreadPullRequestMiniListItem
       number={line.link.number}
       url={line.link.url}
-      title={pr?.title ?? line.link.repository}
+      title={pr?.title ?? repositoryNameAsHostSpells(line.link.repository, line.link.url)}
       presentation={
         pr === null
           ? null

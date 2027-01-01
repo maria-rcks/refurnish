@@ -1,3 +1,4 @@
+import { repositoryNameAsHostSpells } from "@t3tools/client-runtime/change-request-links";
 import type { IssueListEntry } from "@t3tools/contracts";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { ExternalLinkIcon } from "~/classicIcons";
@@ -38,7 +39,7 @@ export function IssueDetailGhost({ seed }: { seed?: IssueListEntry | null }) {
             </span>
             <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
               <tracker.Icon aria-hidden className="mr-1 inline size-3 align-[-2px]" />
-              {seed.scope}
+              {repositoryNameAsHostSpells(seed.scope, seed.url)}
             </span>
             <Button
               size="icon-xs"

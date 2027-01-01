@@ -1,3 +1,4 @@
+import { repositoryNameAsHostSpells } from "@t3tools/client-runtime/change-request-links";
 import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import type {
@@ -171,6 +172,7 @@ function LinkRowImpl({
     restoreDetail: true,
   });
   const status = summary ?? snapshot;
+  const repository = repositoryNameAsHostSpells(link.repository, summary?.url ?? link.url);
   const isDraft = status?.isDraft ?? snapshot?.isDraft ?? false;
   const open = status === null || status.state === "open";
   const { checksState, reviewDecision, additions, deletions, author, updatedAt } =
@@ -269,7 +271,7 @@ function LinkRowImpl({
               }
               label={
                 <span className="flex flex-col gap-0.5">
-                  <span>{link.repository}</span>
+                  <span>{repository}</span>
                   <span>{resolve(SOURCE_LABELS[link.source])}</span>
                   <span>
                     <T context="followed by a relative time such as 5m ago or just now">
@@ -282,11 +284,11 @@ function LinkRowImpl({
                 </span>
               }
             >
-              {showRepository ? null : <span className="sr-only">{`${link.repository} `}</span>}
+              {showRepository ? null : <span className="sr-only">{`${repository} `}</span>}
               {`#${link.number}`}
             </SharedTooltipTrigger>
           }
-          title={status?.title ?? link.repository}
+          title={status?.title ?? repository}
           signals={
             open ? (
               <>
@@ -365,20 +367,16 @@ function LinkRowImpl({
                   {showRepository ? (
                     <SharedTooltipTrigger
                       render={<span className="flex min-w-0 max-w-32 font-mono" />}
-                      label={link.repository}
+                      label={repository}
                     >
-                      <MiddleTruncate
-                        value={link.repository}
-                        showTitle={false}
-                        variant="cap-aligned"
-                      />
+                      <MiddleTruncate value={repository} showTitle={false} variant="cap-aligned" />
                     </SharedTooltipTrigger>
                   ) : null}
                   <PullRequestRowBranches head={status.headBranch} base={status.baseBranch} />
                 </>
               ) : (
                 <span className="truncate font-mono">
-                  {link.host}/{link.repository}
+                  {link.host}/{repository}
                 </span>
               )}
             </>
@@ -551,7 +549,10 @@ function EnabledThreadPullRequestsPanel({ threadRef }: { threadRef: ScopedThread
   const linkCount = links.length;
   const showRepository = new Set(links.map((link) => `${link.host}/${link.repository}`)).size > 1;
   // Rows drop a lone repository, so name it once where keyboard and touch users can read it.
-  const sharedRepository = showRepository ? null : (links[0]?.repository ?? null);
+  const sharedRepository =
+    showRepository || !links[0]
+      ? null
+      : repositoryNameAsHostSpells(links[0].repository, links[0].url);
   const sharedRepositoryLabel =
     sharedRepository === null ? null : (
       <span className="flex min-w-0 font-mono font-normal">

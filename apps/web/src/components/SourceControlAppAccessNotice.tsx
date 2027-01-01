@@ -1,3 +1,4 @@
+import { repositoryNameAsHostSpells } from "@t3tools/client-runtime/change-request-links";
 import type { EnvironmentId } from "@t3tools/contracts";
 import {
   readHostCredentialSettings,
@@ -23,6 +24,8 @@ export function SourceControlAppAccessNotice(props: {
   readonly host: string | undefined;
   /** `owner/name`. */
   readonly repository: string;
+  /** A web URL below the repository, for the host's own casing of its owner. */
+  readonly url?: string | undefined;
   readonly className?: string;
 }) {
   const definition = props.provider ? sourceControlClients.find(props.provider) : undefined;
@@ -42,7 +45,8 @@ export function SourceControlAppAccessNotice(props: {
       : null,
   );
   if (appSignIn === undefined || access.data?.status !== "not-covered") return null;
-  const owner = props.repository.split("/")[0] ?? props.repository;
+  const repository = repositoryNameAsHostSpells(props.repository, props.url);
+  const owner = repository.split("/")[0] ?? repository;
 
   return (
     <div

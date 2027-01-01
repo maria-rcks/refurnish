@@ -1,3 +1,4 @@
+import { repositoryNameAsHostSpells } from "@t3tools/client-runtime/change-request-links";
 import { msg, useGT, useMessages } from "gt-react";
 import {
   legacyThreadPullRequestKey,
@@ -440,7 +441,7 @@ export function useComposerMenuItems({
         description:
           pullRequest.repository.trim().toLowerCase() === pullRequestRepository.trim().toLowerCase()
             ? pullRequest.title
-            : `${pullRequest.repository} · ${pullRequest.title}`,
+            : `${repositoryNameAsHostSpells(pullRequest.repository, pullRequest.url)} · ${pullRequest.title}`,
       }));
     }
     return [];
